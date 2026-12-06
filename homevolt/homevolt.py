@@ -940,29 +940,35 @@ class Homevolt:
                 model=sensor_type,
             )
 
+            # Newer firmware reports the hardware ("pulse_ct", "virtual") as
+            # sensor_type and the role ("grid", "solar", "load") as function. Key
+            # the sensors by role so two clamps of the same hardware do not
+            # overwrite each other and the keys match older firmware.
+            key = function or sensor_type
+
             total_power = _sum_phase_power(sensor.get("phase", []))
 
-            self.sensors[f"Power {sensor_type}"] = Sensor(
+            self.sensors[f"Power {key}"] = Sensor(
                 value=total_power,
                 type="power",
                 device_identifier=sensor_device_id,
             )
-            self.sensors[f"Energy imported {sensor_type}"] = Sensor(
+            self.sensors[f"Energy imported {key}"] = Sensor(
                 value=sensor.get("energy_imported", 0),
                 type="energy_imported",
                 device_identifier=sensor_device_id,
             )
-            self.sensors[f"Energy exported {sensor_type}"] = Sensor(
+            self.sensors[f"Energy exported {key}"] = Sensor(
                 value=sensor.get("energy_exported", 0),
                 type="energy_exported",
                 device_identifier=sensor_device_id,
             )
-            self.sensors[f"RSSI {sensor_type}"] = Sensor(
+            self.sensors[f"RSSI {key}"] = Sensor(
                 value=sensor.get("rssi"),
                 type="rssi",
                 device_identifier=sensor_device_id,
             )
-            self.sensors[f"Average RSSI {sensor_type}"] = Sensor(
+            self.sensors[f"Average RSSI {key}"] = Sensor(
                 value=sensor.get("average_rssi"),
                 type="average_rssi",
                 device_identifier=sensor_device_id,
@@ -970,17 +976,17 @@ class Homevolt:
 
             for phase_name, phase in zip(["L1", "L2", "L3"], sensor.get("phase", [])):
                 phase_lower = phase_name.lower()
-                self.sensors[f"{phase_name} Voltage {sensor_type}"] = Sensor(
+                self.sensors[f"{phase_name} Voltage {key}"] = Sensor(
                     value=phase.get("voltage"),
                     type=f"{phase_lower}_voltage",
                     device_identifier=sensor_device_id,
                 )
-                self.sensors[f"{phase_name} Current {sensor_type}"] = Sensor(
+                self.sensors[f"{phase_name} Current {key}"] = Sensor(
                     value=phase.get("amp"),
                     type=f"{phase_lower}_current",
                     device_identifier=sensor_device_id,
                 )
-                self.sensors[f"{phase_name} Power {sensor_type}"] = Sensor(
+                self.sensors[f"{phase_name} Power {key}"] = Sensor(
                     value=phase.get("power"),
                     type=f"{phase_lower}_power",
                     device_identifier=sensor_device_id,
