@@ -793,17 +793,17 @@ class Homevolt:
                     device_identifier=ems_device_id,
                 ),
                 "L1 Current": Sensor(
-                    value=ems["ems_current"]["l1"],
+                    value=ems["ems_current"]["l1"] / 100,
                     type="l1_current",
                     device_identifier=ems_device_id,
                 ),
                 "L2 Current": Sensor(
-                    value=ems["ems_current"]["l2"],
+                    value=ems["ems_current"]["l2"] / 100,
                     type="l2_current",
                     device_identifier=ems_device_id,
                 ),
                 "L3 Current": Sensor(
-                    value=ems["ems_current"]["l3"],
+                    value=ems["ems_current"]["l3"] / 100,
                     type="l3_current",
                     device_identifier=ems_device_id,
                 ),
@@ -848,7 +848,7 @@ class Homevolt:
                     device_identifier=ems_device_id,
                 ),
                 "Frequency": Sensor(
-                    value=ems["ems_data"]["frequency"],
+                    value=ems["ems_data"]["frequency"] / 1000,
                     type="frequency",
                     device_identifier=ems_device_id,
                 ),

@@ -72,3 +72,19 @@ def test_old_firmware_type_keys_unchanged() -> None:
     hv._parse_ems_data(_ems_payload([sensor]))
 
     assert hv.sensors["Power grid"].value == 100
+
+
+def test_ems_frequency_and_current_scaled() -> None:
+    """The EMS reports frequency in mHz and phase current in centiamps."""
+    from homevolt.homevolt import Homevolt
+
+    payload = _ems_payload([])
+    payload["ems"][0]["ems_data"]["frequency"] = 49987
+    payload["ems"][0]["ems_current"] = {"l1": 139, "l2": 140, "l3": 141}
+    hv = Homevolt.__new__(Homevolt)
+    hv._parse_ems_data(payload)
+
+    assert hv.sensors["Frequency"].value == 49.987
+    assert hv.sensors["L1 Current"].value == 1.39
+    assert hv.sensors["L2 Current"].value == 1.4
+    assert hv.sensors["L3 Current"].value == 1.41
