@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import types
 from typing import Any
@@ -34,6 +35,16 @@ from .exceptions import (
 from .models import DeviceMetadata, Sensor
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _basic_auth_header(user: str, password: str) -> str:
+    """Return the value of an HTTP Basic Authorization header.
+
+    aiohttp 3.14 deprecates aiohttp.BasicAuth and the auth argument, so the
+    header is built here instead, which also works on older aiohttp releases.
+    """
+    credentials = f"{user}:{password}".encode("latin1")
+    return "Basic " + base64.b64encode(credentials).decode("ascii")
 
 
 def _sum_phase_power(phases: list[dict[str, Any]]) -> int | float:
@@ -114,7 +125,9 @@ class Homevolt:
         self._password = password
         self._websession = websession
         self._own_session = websession is None
-        self._auth = aiohttp.BasicAuth("admin", password) if password else None
+        self._headers = (
+            {"Authorization": _basic_auth_header("admin", password)} if password else None
+        )
         self._timeout = aiohttp.ClientTimeout(
             total=connect_timeout + read_timeout,
             connect=connect_timeout,
@@ -264,7 +277,7 @@ class Homevolt:
         for attempt in range(RETRY_COUNT + 1):
             try:
                 async with self._websession.get(
-                    url, auth=self._auth, timeout=self._timeout
+                    url, headers=self._headers, timeout=self._timeout
                 ) as response:
                     if response.status == 401:
                         raise HomevoltAuthenticationError("Authentication failed")
@@ -303,7 +316,7 @@ class Homevolt:
         assert self._websession is not None
         try:
             async with self._websession.post(
-                url, data=data, auth=self._auth, timeout=self._timeout
+                url, data=data, headers=self._headers, timeout=self._timeout
             ) as response:
                 if response.status == 401:
                     raise HomevoltAuthenticationError("Authentication failed")

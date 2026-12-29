@@ -63,18 +63,18 @@ class FakeSession:
 
     def __init__(self, response: FakeResponse | None = None) -> None:
         self.response = response or FakeResponse()
-        self.posts: list[tuple[str, Any, aiohttp.BasicAuth | None, aiohttp.ClientTimeout]] = []
+        self.posts: list[tuple[str, Any, dict[str, str] | None, aiohttp.ClientTimeout]] = []
 
     def post(
         self,
         url: str,
         *,
         data: Any,
-        auth: aiohttp.BasicAuth | None,
+        headers: dict[str, str] | None,
         timeout: aiohttp.ClientTimeout,
     ) -> FakeResponse:
         """Capture a POST and return its response context manager."""
-        self.posts.append((url, data, auth, timeout))
+        self.posts.append((url, data, headers, timeout))
         return self.response
 
 
@@ -90,7 +90,7 @@ class TimeoutSession(FakeSession):
         url: str,
         *,
         data: Any,
-        auth: aiohttp.BasicAuth | None,
+        headers: dict[str, str] | None,
         timeout: aiohttp.ClientTimeout,
     ) -> FakeResponse:
         """Record one ambiguous mutation attempt."""
@@ -1196,11 +1196,11 @@ def test_console_command_uses_urlencoded_form_data() -> None:
     asyncio.run(client._post_console_command("sched_set 1 -s 1000"))
 
     assert len(session.posts) == 1
-    url, data, auth, timeout = session.posts[0]
+    url, data, headers, timeout = session.posts[0]
     assert url == "http://homevolt.local/console.json"
     assert isinstance(data, Mapping)
     assert data == {"cmd": "sched_set 1 -s 1000"}
-    assert auth == aiohttp.BasicAuth("admin", "secret")
+    assert headers == {"Authorization": "Basic YWRtaW46c2VjcmV0"}
     assert timeout is client._timeout
 
 
@@ -1278,10 +1278,10 @@ def test_local_mode_write_remains_non_persistent() -> None:
     asyncio.run(client.enable_local_mode())
 
     assert len(session.posts) == 1
-    url, data, auth, timeout = session.posts[0]
+    url, data, headers, timeout = session.posts[0]
     assert url == "http://homevolt.local/params.json"
     assert data == {"k": "settings_local", "v": "true", "store": "0"}
-    assert auth == aiohttp.BasicAuth("admin", "secret")
+    assert headers == {"Authorization": "Basic YWRtaW46c2VjcmV0"}
     assert timeout is client._timeout
     assert client.local_mode_enabled
 
